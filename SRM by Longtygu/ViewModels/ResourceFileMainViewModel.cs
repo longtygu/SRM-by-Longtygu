@@ -43,6 +43,9 @@ namespace SRM_by_Longtygu.ViewModels
         public ICommand AddResourceCommand { get; }
         public ICommand EditResourceCommand { get; }
         public ICommand DeleteResourceCommand { get; }
+        public ICommand CleanOrphansCommand { get; }
+        public string CleanOrphansLabel => LT("ResourceFile_CleanOrphans", "Dọn thư mục thừa");
+        public string CleanOrphansTip => LT("ResourceFile_CleanOrphansTip", "Tìm và xóa các thư mục trong Library\\Resources không còn thuộc tài nguyên nào");
 
         public ResourceFileMainViewModel(IResourceFileRepository repository)
         {
@@ -50,6 +53,8 @@ namespace SRM_by_Longtygu.ViewModels
 
             ResourceFilesView = CollectionViewSource.GetDefaultView(ResourceFiles);
             ResourceFilesView.Filter = FilterResource;
+
+            CleanOrphansCommand = new RelayCommand(async _ => await CleanOrphanFoldersAsync());
 
             OpenFolderCommand = new RelayCommand(folderPath =>
             {
@@ -74,6 +79,9 @@ namespace SRM_by_Longtygu.ViewModels
                     {
                         _repository.Delete(file.Id);
                         ResourceFiles.Remove(file);
+
+                        // Xóa luôn bản sao vật lý trong Library\\Resources để không chiếm dung lượng ổ/USB
+                        DeleteResourceFolderInBackground(file.FolderPath, file.Id);
 
                         if (SelectedResource == file)
                             SelectedResource = null;
@@ -143,6 +151,7 @@ namespace SRM_by_Longtygu.ViewModels
                         Mouse.OverrideCursor = Cursors.Wait;
                         try
                         {
+                            string oldFolderPath = file.FolderPath;
                             string folderPath = await CopySourceToLibraryAsync(editorVM, existingFolderPath: file.FolderPath);
 
                             file.Name = editorVM.Name;
@@ -155,6 +164,10 @@ namespace SRM_by_Longtygu.ViewModels
 
                             _repository.Update(file);
                             LoadData();
+
+                            // Đổi nguồn -> thư mục cũ không còn được tham chiếu: dọn sau khi đã cập nhật CSDL thành công
+                            if (!SameResourceFolder(oldFolderPath, folderPath))
+                                DeleteResourceFolderInBackground(oldFolderPath, file.Id);
                         }
                         catch (Exception ex)
                         {
@@ -169,6 +182,153 @@ namespace SRM_by_Longtygu.ViewModels
             });
 
             LoadData();
+        }
+
+        // Lấy chữ theo ngôn ngữ; chưa có khóa trong từ điển thì dùng chữ dự phòng
+        private static string LT(string key, string fallback)
+        {
+            string text = Loc.T(key);
+            return string.IsNullOrEmpty(text) || string.Equals(text, key, StringComparison.Ordinal) ? fallback : text;
+        }
+
+        private static string FormatBytes(long bytes)
+        {
+            string[] units = { "B", "KB", "MB", "GB", "TB" };
+            double v = bytes;
+            int i = 0;
+            while (v >= 1024 && i < units.Length - 1) { v /= 1024; i++; }
+            return v.ToString(i == 0 ? "0" : "0.##", System.Globalization.CultureInfo.InvariantCulture) + " " + units[i];
+        }
+
+        private static bool SameResourceFolder(string a, string b)
+        {
+            if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) return false;
+            return string.Equals(new DirectoryInfo(a).Name, new DirectoryInfo(b).Name, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Xóa thư mục tài nguyên vật lý, chỉ khi: nằm dưới Library\\Resources của app VÀ không còn dòng nào khác tham chiếu.
+        private void DeleteResourceFolderInBackground(string savedPath, int excludeId)
+        {
+            if (string.IsNullOrWhiteSpace(savedPath)) return;
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    string folderName = new DirectoryInfo(savedPath).Name;
+                    if (string.IsNullOrWhiteSpace(folderName)) return;
+
+                    foreach (var other in _repository.GetAll())
+                    {
+                        if (other.Id == excludeId || string.IsNullOrWhiteSpace(other.FolderPath)) continue;
+                        if (string.Equals(new DirectoryInfo(other.FolderPath).Name, folderName, StringComparison.OrdinalIgnoreCase)) return;
+                    }
+
+                    string root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Library", "Resources"));
+                    string target = Path.GetFullPath(Path.Combine(root, folderName));
+                    string rootWithSep = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    if (!target.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase)) return;
+                    if (Directory.Exists(target)) Directory.Delete(target, true);
+                }
+                catch { /* File đang bị khóa: giữ lại, dọn sau bằng nút "Dọn thư mục thừa" */ }
+            });
+        }
+
+        // Liệt kê thư mục trong Library\\Resources không còn dòng CSDL nào tham chiếu, hỏi xác nhận rồi xóa.
+        private async Task CleanOrphanFoldersAsync()
+        {
+            string title = LT("ResourceFile_CleanOrphans", "Dọn thư mục thừa");
+            try
+            {
+                string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Library", "Resources");
+                if (!Directory.Exists(root))
+                {
+                    MessageBox.Show(LT("ResourceFile_NoOrphans", "Không có thư mục thừa."), title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var used = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var r in _repository.GetAll())
+                {
+                    if (!string.IsNullOrWhiteSpace(r.FolderPath))
+                        used.Add(new DirectoryInfo(r.FolderPath).Name);
+                }
+
+                var cutoff = DateTime.Now.AddMinutes(-60);
+                System.Collections.Generic.List<(string Full, string Name, long Bytes)> orphans;
+                Mouse.OverrideCursor = Cursors.Wait;
+                try
+                {
+                    orphans = await Task.Run(() =>
+                    {
+                        var list = new System.Collections.Generic.List<(string Full, string Name, long Bytes)>();
+                        foreach (var dir in new DirectoryInfo(root).EnumerateDirectories())
+                        {
+                            if (used.Contains(dir.Name)) continue;
+                            if (dir.CreationTime > cutoff) continue; // vừa tạo hoặc đang chép dở: bỏ qua
+                            long bytes = 0;
+                            try
+                            {
+                                foreach (var f in dir.EnumerateFiles("*", SearchOption.AllDirectories))
+                                {
+                                    try { bytes += f.Length; } catch { }
+                                }
+                            }
+                            catch { }
+                            list.Add((dir.FullName, dir.Name, bytes));
+                        }
+                        return list;
+                    });
+                }
+                finally { Mouse.OverrideCursor = null; }
+
+                if (orphans.Count == 0)
+                {
+                    MessageBox.Show(LT("ResourceFile_NoOrphans", "Không có thư mục thừa."), title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine(string.Format(LT("ResourceFile_OrphansFound", "Tìm thấy {0} thư mục không còn thuộc tài nguyên nào, tổng {1}:"), orphans.Count, FormatBytes(orphans.Sum(o => o.Bytes))));
+                sb.AppendLine();
+                foreach (var o in orphans.OrderByDescending(x => x.Bytes).Take(10))
+                    sb.AppendLine("- " + o.Name + "  (" + FormatBytes(o.Bytes) + ")");
+                if (orphans.Count > 10) sb.AppendLine("...");
+                if (used.Count == 0)
+                {
+                    sb.AppendLine();
+                    sb.AppendLine(LT("ResourceFile_OrphansNoRows", "CẢNH BÁO: CSDL không có tài nguyên nào nên mọi thư mục đều bị coi là thừa."));
+                }
+                sb.AppendLine();
+                sb.AppendLine(LT("ResourceFile_OrphansAskDelete", "Xóa vĩnh viễn các thư mục này?"));
+
+                var answer = MessageBox.Show(sb.ToString(), title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                if (answer != MessageBoxResult.Yes) return;
+
+                long freed = 0;
+                int failed = 0;
+                Mouse.OverrideCursor = Cursors.Wait;
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        foreach (var o in orphans)
+                        {
+                            try { Directory.Delete(o.Full, true); freed += o.Bytes; }
+                            catch { failed++; }
+                        }
+                    });
+                }
+                finally { Mouse.OverrideCursor = null; }
+
+                string done = string.Format(LT("ResourceFile_OrphansDone", "Đã giải phóng {0}."), FormatBytes(freed));
+                if (failed > 0)
+                    done += "\n" + string.Format(LT("ResourceFile_OrphansFailed", "{0} thư mục không xóa được (có thể đang được mở)."), failed);
+                MessageBox.Show(done, title, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private async Task<string> CopySourceToLibraryAsync(ResourceFileEditorViewModel editorVM, string existingFolderPath)

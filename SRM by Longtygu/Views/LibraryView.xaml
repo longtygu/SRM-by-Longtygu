@@ -225,7 +225,8 @@
                       AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single"
                       Background="Transparent" RowBackground="Transparent" AlternatingRowBackground="Transparent"
                       Foreground="#FFFFFF" GridLinesVisibility="None" HeadersVisibility="Column" BorderThickness="0"
-                      RowDetailsVisibilityMode="VisibleWhenSelected" Sorting="DataGrid_Sorting" RowHeight="48">
+                      RowDetailsVisibilityMode="VisibleWhenSelected" Sorting="DataGrid_Sorting" RowHeight="48"
+                      ScrollViewer.CanContentScroll="False">
 
                 <DataGrid.Resources>
                     <Style TargetType="DataGridColumnHeader">
@@ -365,7 +366,7 @@
 
                                         <TextBlock Grid.Row="0" Text="{DynamicResource Library_NotesInstructions}" FontWeight="SemiBold" Foreground="#888888" Margin="0,0,0,8"/>
                                         <Border Grid.Row="1" Background="#2D2D2D" BorderThickness="0" CornerRadius="6" Padding="16">
-                                            <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                                            <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="ReadmeScroll_PreviewMouseWheel">
                                                 <TextBlock Text="{Binding Readme}" Foreground="#E0E0E0" TextWrapping="Wrap" LineHeight="22"/>
                                             </ScrollViewer>
                                         </Border>
@@ -408,7 +409,7 @@
 
                                             <!-- Bảng Versions con -->
                                             <Border Grid.Row="1" Background="#282828" CornerRadius="6" BorderBrush="#3E3E3E" BorderThickness="1" Padding="5" HorizontalAlignment="Stretch">
-                                                <DataGrid ItemsSource="{Binding Versions}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                                <DataGrid PreviewMouseWheel="NestedGrid_PreviewMouseWheel" ItemsSource="{Binding Versions}" AutoGenerateColumns="False" CanUserAddRows="False"
                                                       Background="Transparent" RowBackground="Transparent" AlternatingRowBackground="Transparent" 
                                                       Foreground="#FFFFFF" HeadersVisibility="Column" BorderThickness="0"
                                                       GridLinesVisibility="None" RowHeight="40" HorizontalAlignment="Stretch">
@@ -556,7 +557,7 @@
                                             <!-- Bảng tài nguyên đính kèm con -->
                                             <Border Grid.Row="1" Background="#282828" CornerRadius="6" BorderBrush="#3E3E3E" BorderThickness="1" Padding="5" HorizontalAlignment="Stretch" MinHeight="120">
                                                 <Grid>
-                                                    <DataGrid ItemsSource="{Binding AttachedResources}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                                    <DataGrid PreviewMouseWheel="NestedGrid_PreviewMouseWheel" ItemsSource="{Binding AttachedResources}" AutoGenerateColumns="False" CanUserAddRows="False"
                                                           Background="Transparent" RowBackground="Transparent" AlternatingRowBackground="Transparent"
                                                           Foreground="#FFFFFF" HeadersVisibility="Column" BorderThickness="0"
                                                           GridLinesVisibility="None" RowHeight="40" HorizontalAlignment="Stretch">

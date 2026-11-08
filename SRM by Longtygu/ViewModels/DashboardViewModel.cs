@@ -21,6 +21,7 @@ namespace SRM_by_Longtygu.ViewModels
         private readonly ISoftwareRepository _softwareRepo;
         private readonly ISoftwareVersionRepository _versionRepo;
         private readonly IDashboardService _dashboardService;
+        private readonly IResourceFileRepository _resourceRepo;
 
         public ObservableCollection<Software> RecentSoftwares { get; } = new ObservableCollection<Software>();
         public ObservableCollection<CategoryStat> CategoryStats { get; } = new ObservableCollection<CategoryStat>();
@@ -94,8 +95,9 @@ namespace SRM_by_Longtygu.ViewModels
             public long SizeBytes { get; set; } // Dùng để sắp xếp logic ngầm
         }
 
-        public DashboardViewModel(IDashboardService dashboardService, ISoftwareRepository softwareRepo, ISoftwareVersionRepository versionRepo)
+        public DashboardViewModel(IDashboardService dashboardService, ISoftwareRepository softwareRepo, ISoftwareVersionRepository versionRepo, IResourceFileRepository resourceRepo)
         {
+            _resourceRepo = resourceRepo;
             _softwareRepo = softwareRepo;
             _versionRepo = versionRepo;
             _dashboardService = dashboardService;
@@ -135,14 +137,7 @@ namespace SRM_by_Longtygu.ViewModels
                                 {
                                     foreach (var ver in swVersions)
                                     {
-                                        if (!string.IsNullOrEmpty(ver.FilePath) && File.Exists(ver.FilePath))
-                                        {
-                                            try
-                                            {
-                                                categoryBytes += new FileInfo(ver.FilePath).Length;
-                                            }
-                                            catch { /* Bỏ qua nếu lỗi truy cập file */ }
-                                        }
+                                        categoryBytes += GetVersionBytes(ver);
                                     }
                                 }
                             }
@@ -161,6 +156,39 @@ namespace SRM_by_Longtygu.ViewModels
                             }
                         }
                     }
+
+                    // Cộng thêm tài nguyên (ISO, Driver, DLL...): trước đây Dashboard bỏ sót hoàn toàn bảng này
+                    try
+                    {
+                        var resources = _resourceRepo?.GetAll();
+                        if (resources != null)
+                        {
+                            foreach (var res in resources)
+                            {
+                                long resBytes = GetResourceBytes(res);
+                                if (resBytes <= 0) continue;
+
+                                totalResourceBytes += resBytes;
+                                string resCat = SRM_by_Longtygu.Services.CategoryCatalog.Display(string.IsNullOrWhiteSpace(res.Category) ? SRM_by_Longtygu.Services.CategoryCatalog.OtherStored : res.Category);
+                                var existing = categoryStorageTemp.FirstOrDefault(c => c.CategoryName == resCat);
+                                if (existing != null)
+                                {
+                                    existing.SizeBytes += resBytes;
+                                    existing.CategorySize = FormatSize(existing.SizeBytes);
+                                }
+                                else
+                                {
+                                    categoryStorageTemp.Add(new CategoryStorageModel
+                                    {
+                                        CategoryName = resCat,
+                                        SizeBytes = resBytes,
+                                        CategorySize = FormatSize(resBytes)
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    catch { /* Lỗi đọc tài nguyên không được làm hỏng Dashboard */ }
 
                     // Sắp xếp danh mục từ dung lượng lớn nhất đến nhỏ nhất
                     categoryStorageTemp = categoryStorageTemp.OrderByDescending(x => x.SizeBytes).ToList();
@@ -222,6 +250,79 @@ namespace SRM_by_Longtygu.ViewModels
                     MessageBox.Show(Loc.F("Dashboard_ErrorLoadingDashboard0", ex.Message), Loc.T("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Error);
                 });
             }
+        }
+
+        // Dung lượng 1 phiên bản phần mềm: ưu tiên FileSize đã lưu trong CSDL; thiếu thì đo trực tiếp
+        // (đường dẫn tương đối được ghép với thư mục chạy app, không phụ thuộc thư mục làm việc).
+        private static long GetVersionBytes(SoftwareVersion ver)
+        {
+            if (ver == null) return 0;
+            if (ver.FileSize > 0) return ver.FileSize;
+            if (string.IsNullOrWhiteSpace(ver.FilePath)) return 0;
+            try
+            {
+                string path = Path.IsPathRooted(ver.FilePath)
+                    ? ver.FilePath
+                    : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ver.FilePath);
+                if (File.Exists(path)) return new FileInfo(path).Length;
+                if (Directory.Exists(path)) return GetDirectoryBytes(path);
+            }
+            catch { }
+            return 0;
+        }
+
+        // Dung lượng 1 tài nguyên: đo thật trên ổ đĩa (Library\Resources\<tên thư mục>);
+        // không thấy thì dùng chuỗi Size đã lưu (vd "5.73 MB", "19.12 MB (14 file)").
+        private static long GetResourceBytes(ResourceFile res)
+        {
+            if (res == null) return 0;
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(res.FolderPath))
+                {
+                    string folderName = new DirectoryInfo(res.FolderPath).Name;
+                    string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Library", "Resources", folderName);
+                    if (Directory.Exists(dir))
+                    {
+                        long bytes = GetDirectoryBytes(dir);
+                        if (bytes > 0) return bytes;
+                    }
+                }
+            }
+            catch { }
+            return ParseSizeText(res.Size);
+        }
+
+        private static long GetDirectoryBytes(string dir)
+        {
+            long total = 0;
+            try
+            {
+                foreach (var f in new DirectoryInfo(dir).EnumerateFiles("*", SearchOption.AllDirectories))
+                {
+                    try { total += f.Length; } catch { }
+                }
+            }
+            catch { }
+            return total;
+        }
+
+        private static long ParseSizeText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return 0;
+            var m = System.Text.RegularExpressions.Regex.Match(text, @"(\d+(?:[.,]\d+)?)\s*(TB|GB|MB|KB|B)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!m.Success) return 0;
+            if (!double.TryParse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value)) return 0;
+            double unit;
+            switch (m.Groups[2].Value.ToUpperInvariant())
+            {
+                case "TB": unit = 1099511627776d; break;
+                case "GB": unit = 1073741824d; break;
+                case "MB": unit = 1048576d; break;
+                case "KB": unit = 1024d; break;
+                default: unit = 1d; break;
+            }
+            return (long)(value * unit);
         }
 
         // ================= HÀM TIỆN ÍCH =================

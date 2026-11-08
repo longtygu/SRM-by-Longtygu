@@ -63,6 +63,26 @@ namespace SRM_by_Longtygu.Repositories
             // NULL = chưa từng lưu version cụ thể (dữ liệu cũ) -> Repository sẽ tự fallback về bản mới nhất.
             await EnsureColumnAsync(connection, "PresetSoftwareMapping", "VersionId", "INTEGER");
 
+            // MỚI: kho driver (trang "Quản lý driver" - pha 2)
+            await connection.ExecuteAsync(@"
+                CREATE TABLE IF NOT EXISTS DriverPackages (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT,
+                    DeviceClass TEXT,
+                    Manufacturer TEXT,
+                    Version TEXT,
+                    DriverDate TEXT,
+                    InfName TEXT,
+                    Architecture TEXT,
+                    HardwareIds TEXT,
+                    IsSigned INTEGER,
+                    FileName TEXT,
+                    SizeBytes INTEGER,
+                    Sha256 TEXT,
+                    AddedDate TEXT,
+                    LastInstalledDate TEXT
+                );");
+
             // TODO: sau này thêm bảng/cột mới -> chỉ cần thêm 1 dòng EnsureColumnAsync
             // hoặc 1 khối CREATE TABLE IF NOT EXISTS tương tự ở đây.
         }

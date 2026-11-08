@@ -2,11 +2,39 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:views="clr-namespace:SRM_by_Longtygu.Views"
              Background="Transparent" Foreground="#FFFFFF" FontFamily="Segoe UI Variable Display, Segoe UI, Arial">
 
     <UserControl.Resources>
         <!-- BỔ SUNG: Converter để chuyển đổi True/False thành Ẩn/Hiện -->
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- MỚI: tab Chung / Sao lưu & Khôi phục -->
+        <Style x:Key="SettingsTabStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#AAAAAA"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="18,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="4,0,0,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#7C3AED"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <!-- ===== COMBOBOX NGÔN NGỮ: nền tối, viền accent khi mở, danh sách bo góc ===== -->
         <Style x:Key="LangComboToggleStyle" TargetType="ToggleButton">
@@ -190,9 +218,20 @@
         </Grid.RowDefinitions>
 
         <!-- TIÊU ĐỀ TRANG -->
-        <TextBlock Grid.Row="0" Text="{DynamicResource Menu_Settings}" FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,24"/>
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{DynamicResource Menu_Settings}" FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <RadioButton GroupName="SettingsTabs" Style="{StaticResource SettingsTabStyle}" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" Content="{DynamicResource Backup2_TabGeneral}"/>
+                <RadioButton GroupName="SettingsTabs" Style="{StaticResource SettingsTabStyle}" IsChecked="{Binding IsBackupTab, Mode=TwoWay}" Content="{DynamicResource Backup2_TabBackup}"/>
+            </StackPanel>
+        </Grid>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Visibility="{Binding IsGeneralTab, Converter={StaticResource BoolToVis}}">
             <StackPanel Margin="0,0,10,0">
 
                 <!-- ================= 1. CÀI ĐẶT NGÔN NGỮ ================= -->
@@ -212,89 +251,6 @@
                         <ComboBox Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource LangComboBoxStyle}"
                                   ItemTemplate="{StaticResource LangComboItemTemplate}"
                                   ItemsSource="{Binding SupportedLanguages}" SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"/>
-                    </Grid>
-                </Border>
-
-                <!-- ================= 2. TRUNG TÂM BẢO TRÌ (BACKUP & RESTORE) ================= -->
-                <Border Background="#282828" CornerRadius="8" Padding="24" BorderBrush="#333333" BorderThickness="1" Margin="0,0,0,16">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <StackPanel Grid.Row="0" Margin="0,0,0,20">
-                            <TextBlock Text="{DynamicResource Settings_MaintenanceTitle}" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,6"/>
-                            <TextBlock Text="{DynamicResource Settings_MaintenanceDesc}" FontSize="14" Foreground="#AAAAAA" TextWrapping="Wrap"/>
-                        </StackPanel>
-
-                        <WrapPanel Grid.Row="1" Margin="0,0,0,24">
-                            <!-- Nút Sao Lưu -->
-                            <Button Command="{Binding FullBackupCommand}" Style="{StaticResource FluentSettingsButton}" Background="#D97706" Margin="0,0,12,12" ToolTip="{DynamicResource Settings_TipFullBackup}">
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconMaterial Kind="ArchiveArrowUp" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{DynamicResource Settings_OpFullBackup}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                </StackPanel>
-                            </Button>
-
-                            <!-- Nút Phục Hồi -->
-                            <Button Command="{Binding RestoreCommand}" Style="{StaticResource FluentSettingsButton}" Background="#7E22CE" Margin="0,0,12,12" ToolTip="{DynamicResource Settings_TipRestore}">
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconMaterial Kind="BackupRestore" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{DynamicResource Settings_OpRestore}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                </StackPanel>
-                            </Button>
-
-                            <!-- Nút Xóa Sạch -->
-                            <Button Command="{Binding ResetCommand}" Style="{StaticResource FluentSettingsButton}" Background="#C42B1C" Margin="0,0,12,12" ToolTip="{DynamicResource Settings_TipReset}">
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconMaterial Kind="DeleteForever" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{DynamicResource Settings_OpReset}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                </StackPanel>
-                            </Button>
-                        </WrapPanel>
-
-                        <!-- THANH TRẠNG THÁI, TIẾN ĐỘ & MÀN HÌNH LOG -->
-                        <Border Grid.Row="2" Background="#222222" Padding="16" CornerRadius="6">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <TextBlock Text="{Binding BackupStatus}" Foreground="#6CCB5F" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding BackupProgress, StringFormat={}{0:0.0}%}" Foreground="#AAAAAA" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                </Grid>
-
-                                <ProgressBar Style="{StaticResource FluentProgressBar}" Value="{Binding BackupProgress}" Minimum="0" Maximum="100"/>
-
-                                <!-- NÚT BẤM THU GỌN/MỞ RỘNG KHAY LOG -->
-                                <ToggleButton Content="{DynamicResource Settings_LogHeader}" 
-                                              IsChecked="{Binding IsLogExpanded, Mode=TwoWay}" 
-                                              Style="{StaticResource LogExpanderStyle}"/>
-
-                                <!-- MÀN HÌNH LOG (Bị ẩn nếu IsLogExpanded = False) -->
-                                <Border Background="#0C0C0C" CornerRadius="4" BorderBrush="#333333" BorderThickness="1"
-                                        Height="180" Margin="0,8,0,0"
-                                        Visibility="{Binding IsLogExpanded, Converter={StaticResource BoolToVis}}">
-                                    <ListBox x:Name="LogConsole" 
-                                             ItemsSource="{Binding OperationLogs}"
-                                             Background="Transparent" BorderThickness="0"
-                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                             ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                             Margin="4">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding}" Foreground="#4ADE80" FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"/>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                        <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
-                                                <Setter Property="Focusable" Value="False"/>
-                                                <Setter Property="Padding" Value="2,4"/>
-                                            </Style>
-                                        </ListBox.ItemContainerStyle>
-                                    </ListBox>
-                                </Border>
-                            </StackPanel>
-                        </Border>
                     </Grid>
                 </Border>
 
@@ -396,5 +352,14 @@
 
             </StackPanel>
         </ScrollViewer>
+
+        <!-- MỚI: tab Sao lưu & Khôi phục (chỉ tạo nội dung khi mở tab) -->
+        <ContentControl Grid.Row="1" Content="{Binding BackupCenter}" Visibility="{Binding IsBackupTab, Converter={StaticResource BoolToVis}}">
+            <ContentControl.ContentTemplate>
+                <DataTemplate>
+                    <views:BackupCenterView/>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
     </Grid>
 </UserControl>

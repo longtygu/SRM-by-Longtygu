@@ -67,7 +67,7 @@ namespace SRM_by_Longtygu.Views
         {
             if (args.Action == NotifyCollectionChangedAction.Add && args.NewItems != null)
             {
-                LogConsole.ScrollIntoView(args.NewItems[args.NewItems.Count - 1]);
+                // Tự cuộn log đã chuyển sang BackupCenterView (khung log nằm ở tab Sao lưu & Khôi phục)
             }
         }
     }

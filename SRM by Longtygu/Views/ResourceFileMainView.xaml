@@ -185,12 +185,17 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="{DynamicResource ResourceFileMain_ResourceLibraryISODLL}" FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" Command="{Binding AddResourceCommand}" Style="{StaticResource FluentButtonStyle}" Background="#16A34A" Padding="20,12">
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <Button Command="{Binding CleanOrphansCommand}" Style="{StaticResource FluentButtonStyle}" Background="#3A3A3A" Padding="16,12" Margin="0,0,12,0" ToolTip="{Binding CleanOrphansTip}">
+                <TextBlock Text="{Binding CleanOrphansLabel}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+            </Button>
+            <Button Command="{Binding AddResourceCommand}" Style="{StaticResource FluentButtonStyle}" Background="#16A34A" Padding="20,12">
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconMaterial Kind="Plus" Margin="0,0,8,0" VerticalAlignment="Center" Width="18" Height="18"/>
                     <TextBlock Text="{DynamicResource ResourceFileMain_AddNewFile}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="1" Background="#333333" CornerRadius="6" Padding="15,10" BorderBrush="#454545" BorderThickness="1" Margin="0,0,0,20">
@@ -248,6 +253,9 @@
 
                         <!-- Cột Dung lượng -->
                         <DataGridTextColumn Header="{Binding [Common_Size], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Size}" Width="1.2*" ElementStyle="{StaticResource ColSizeStyle}"/>
+
+                        <!-- Ngày giờ thêm tài nguyên (dùng lại khóa Common_DateAdded) -->
+                        <DataGridTextColumn Header="{Binding [Common_DateAdded], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding AddedDate, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" Width="1.6*" IsReadOnly="True" ElementStyle="{StaticResource ColSizeStyle}"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>

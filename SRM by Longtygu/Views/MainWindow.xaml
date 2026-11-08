@@ -3,6 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:vm="clr-namespace:SRM_by_Longtygu.ViewModels"
+        xmlns:views="clr-namespace:SRM_by_Longtygu.Views"
         Title="SRM by Longtygu - Deployment Center" Height="800" Width="1500"
         WindowStartupLocation="CenterScreen" Background="#202020" Foreground="#FFFFFF"
         FontFamily="Segoe UI Variable Display, Segoe UI, Arial" FontSize="14"
@@ -20,6 +22,11 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- MỚI: ViewModel "Driver" -> giao diện DriverView -->
+        <DataTemplate DataType="{x:Type vm:DriverViewModel}">
+            <views:DriverView/>
+        </DataTemplate>
         <!-- STYLE NÚT TITLE BAR (Minimize / Maximize / Close) ĐỒNG BỘ MÀU APP -->
         <Storyboard x:Key="ContentFadeInStoryboard">
             <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
@@ -197,6 +204,13 @@
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconMaterial Kind="CloudSyncOutline" Width="20" Height="20" Margin="0,0,16,0" Foreground="#7C3AED"/>
                                 <TextBlock Text="{DynamicResource Menu_UpdateCenter}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource FluentSidebarButtonStyle}" Command="{Binding NavigateDriversCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconMaterial Kind="Chip" Width="20" Height="20" Margin="0,0,16,0" Foreground="#7C3AED"/>
+                                <TextBlock Text="{DynamicResource Menu_Drivers}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 

@@ -25,7 +25,7 @@ namespace SRM_by_Longtygu.Services.UpdateChecking
         {
             // ===== Đa phương tiện =====
             new KnownAppEntry { NameKeywords = new[] { "vlc" }, UpdateSourceType = "GitHubReleases", UpdateSourceUrl = "videolan/vlc" },
-            new KnownAppEntry { NameKeywords = new[] { "obs studio", "obs-studio", "obs" }, UpdateSourceType = "GitHubReleases", UpdateSourceUrl = "obsproject/obs-studio" },
+            new KnownAppEntry { NameKeywords = new[] { "obs studio", "obs-studio" }, UpdateSourceType = "GitHubReleases", UpdateSourceUrl = "obsproject/obs-studio" },
             new KnownAppEntry { NameKeywords = new[] { "audacity" }, UpdateSourceType = "GitHubReleases", UpdateSourceUrl = "audacity/audacity" },
             new KnownAppEntry { NameKeywords = new[] { "handbrake" }, UpdateSourceType = "GitHubReleases", UpdateSourceUrl = "HandBrake/HandBrake" },
 
@@ -33,7 +33,7 @@ namespace SRM_by_Longtygu.Services.UpdateChecking
             new KnownAppEntry { NameKeywords = new[] { "chrome", "google chrome" }, UpdateSourceType = "Winget", UpdateSourceUrl = "Google.Chrome" },
             new KnownAppEntry { NameKeywords = new[] { "firefox" }, UpdateSourceType = "Winget", UpdateSourceUrl = "Mozilla.Firefox" },
             new KnownAppEntry { NameKeywords = new[] { "cốc cốc", "coc coc" }, UpdateSourceType = "Winget", UpdateSourceUrl = "CocCoc.CocCocBrowser" },
-            new KnownAppEntry { NameKeywords = new[] { "microsoft edge", "edge" }, UpdateSourceType = "Winget", UpdateSourceUrl = "Microsoft.Edge" },
+            new KnownAppEntry { NameKeywords = new[] { "microsoft edge" }, UpdateSourceType = "Winget", UpdateSourceUrl = "Microsoft.Edge" },
 
             // ===== Nén / giải nén =====
             new KnownAppEntry { NameKeywords = new[] { "7-zip", "7zip" }, UpdateSourceType = "Winget", UpdateSourceUrl = "7zip.7zip" },
@@ -75,10 +75,39 @@ namespace SRM_by_Longtygu.Services.UpdateChecking
 
             string normalized = softwareName.Trim().ToLowerInvariant();
 
-            match = Entries.FirstOrDefault(entry =>
-                entry.NameKeywords.Any(keyword => normalized.Contains(keyword.ToLowerInvariant())));
+            // Khớp theo NGUYÊN TỪ (không khớp chuỗi con: "obs" không còn khớp "Obsidian"),
+            // nhiều mục cùng khớp thì chọn mục có từ khóa dài nhất (cụ thể nhất).
+            match = Entries
+                .Select(entry => new
+                {
+                    Entry = entry,
+                    Score = entry.NameKeywords
+                        .Where(keyword => ContainsWholeWord(normalized, keyword.ToLowerInvariant()))
+                        .Select(keyword => keyword.Length)
+                        .DefaultIfEmpty(0)
+                        .Max()
+                })
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .Select(x => x.Entry)
+                .FirstOrDefault();
 
             return match != null;
+        }
+
+        private static bool ContainsWholeWord(string text, string keyword)
+        {
+            if (string.IsNullOrEmpty(keyword)) return false;
+            int idx = 0;
+            while ((idx = text.IndexOf(keyword, idx, StringComparison.Ordinal)) >= 0)
+            {
+                bool leftOk = idx == 0 || !char.IsLetterOrDigit(text[idx - 1]);
+                int end = idx + keyword.Length;
+                bool rightOk = end >= text.Length || !char.IsLetterOrDigit(text[end]);
+                if (leftOk && rightOk) return true;
+                idx++;
+            }
+            return false;
         }
     }
 }

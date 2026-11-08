@@ -37,6 +37,9 @@ namespace SRM_by_Longtygu.ViewModels
         // MỚI: Command điều hướng sang trang Trung tâm cập nhật (trang riêng, độc lập với Kho phần mềm)
         public ICommand NavigateUpdateCenterCommand { get; }
 
+        // MỚI: Trang "Driver" (xem + sao lưu driver)
+        public ICommand NavigateDriversCommand { get; }
+
         private object _currentView;
         public object CurrentView
         {
@@ -64,6 +67,9 @@ namespace SRM_by_Longtygu.ViewModels
 
             // MỚI: Điều hướng sang UpdateCenterViewModel (trang "Trung tâm cập nhật")
             NavigateUpdateCenterCommand = new RelayCommand(_ => CurrentViewModel = _serviceProvider.GetRequiredService<UpdateCenterViewModel>(), CanNavigate);
+
+            // MỚI: Điều hướng sang DriverViewModel (trang "Driver")
+            NavigateDriversCommand = new RelayCommand(_ => CurrentViewModel = _serviceProvider.GetRequiredService<DriverViewModel>(), CanNavigate);
 
             CurrentViewModel = _serviceProvider.GetRequiredService<DashboardViewModel>();
 

@@ -1,0 +1,154 @@
+﻿<Window x:Class="SRM_by_Longtygu.Views.SectionRestoreWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:srmloc="clr-namespace:SRM_by_Longtygu.Services"
+        Title="{DynamicResource Backup2_RestoreTitle}" Width="1000" Height="720" MinWidth="820" MinHeight="600"
+        WindowStartupLocation="CenterOwner" Background="#202020" Foreground="#FFFFFF"
+        FontFamily="Segoe UI Variable Display, Segoe UI, Arial">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="BkButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#3E3E3E"/>
+            <Setter Property="Padding" Value="16,10"/>
+            <Setter Property="MinHeight" Value="40"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BkCellText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="10,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="BkHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#333333"/>
+            <Setter Property="Foreground" Value="#DDDDDD"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style x:Key="BkCellStyle" TargetType="DataGridCell">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#3B3B6B"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="{DynamicResource Backup2_RestoreTitle}" FontSize="24" FontWeight="Bold"/>
+            <TextBlock Text="{DynamicResource Backup2_RestoreIntro}" Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{DynamicResource Backup2_BackupFile}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBox Grid.Column="1" Text="{Binding BackupPath}" IsReadOnly="True" Height="40" Padding="10,0" VerticalContentAlignment="Center"
+                         Background="#2B2B2B" Foreground="#FFFFFF" BorderBrush="#444444"/>
+                <Button Grid.Column="2" Command="{Binding BrowseCommand}" Style="{StaticResource BkButtonStyle}" Margin="10,0,0,0" Content="{DynamicResource Backup2_BrowseBackup}"/>
+            </Grid>
+            <TextBlock Text="{Binding BackupInfo}" Foreground="#A78BFA" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Sections}" Margin="0,0,0,8">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="#282828" CornerRadius="8" Padding="12,8" Margin="0,0,10,10" MinWidth="220" MaxWidth="300">
+                        <StackPanel>
+                            <CheckBox IsChecked="{Binding Selected}" IsEnabled="{Binding Available}" Content="{Binding Name}" Foreground="#FFFFFF" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding InfoText}" Foreground="#AAAAAA" TextWrapping="Wrap" Margin="24,2,0,0" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Grid.Row="3" Margin="0,0,0,10">
+            <WrapPanel>
+                <TextBlock Text="{DynamicResource Backup2_Mode}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,16,8"/>
+                <RadioButton GroupName="RestoreMode" IsChecked="{Binding IsMerge, Mode=TwoWay}" Content="{DynamicResource Backup2_ModeMerge}"
+                             Foreground="#FFFFFF" VerticalAlignment="Center" Margin="0,0,20,8"/>
+                <RadioButton GroupName="RestoreMode" IsChecked="{Binding IsOverwrite, Mode=TwoWay}" Content="{DynamicResource Backup2_ModeOverwrite}"
+                             Foreground="#FFFFFF" VerticalAlignment="Center" Margin="0,0,20,8"/>
+                <Button Command="{Binding PreviewCommand}" Style="{StaticResource BkButtonStyle}" Background="#7C3AED" Margin="0,0,0,8" Content="{DynamicResource Backup2_Preview}"/>
+            </WrapPanel>
+            <TextBlock Text="{DynamicResource Backup2_OverwriteWarning}" Foreground="#F87171" TextWrapping="Wrap"
+                       Visibility="{Binding IsOverwrite, Converter={StaticResource BoolToVis}}"/>
+        </StackPanel>
+
+        <DataGrid Grid.Row="4" ItemsSource="{Binding PreviewRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0" SelectionMode="Single"
+                  Background="#252525" RowBackground="#252525" AlternatingRowBackground="#2B2B2B" Foreground="#FFFFFF" RowHeight="34"
+                  ColumnHeaderStyle="{StaticResource BkHeaderStyle}" CellStyle="{StaticResource BkCellStyle}" ScrollViewer.CanContentScroll="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{Binding [Backup2_ColSection], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding SectionName}" Width="1.1*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColItem], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Item}" Width="1.8*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColInBackup], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding BackupCount}" Width="0.9*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColAdd], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToAdd}" Width="0.8*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColOverwrite], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToOverwrite}" Width="0.9*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColSkip], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToSkip}" Width="0.8*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColDropped], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Dropped}" Width="0.9*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColDelete], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToDelete}" Width="0.8*" ElementStyle="{StaticResource BkCellText}"/>
+                <DataGridTextColumn Header="{Binding [Backup2_ColNote], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Note}" Width="3*" ElementStyle="{StaticResource BkCellText}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Grid Grid.Row="5" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{Binding StatusText}" Foreground="#DDDDDD" TextWrapping="Wrap"/>
+                <TextBlock Text="{DynamicResource Backup2_PreviewNote}" Foreground="#F59E0B" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Button Grid.Column="1" Click="Close_Click" Style="{StaticResource BkButtonStyle}" Margin="16,0,0,0" Content="{DynamicResource Backup2_Close}"/>
+        </Grid>
+    </Grid>
+</Window>

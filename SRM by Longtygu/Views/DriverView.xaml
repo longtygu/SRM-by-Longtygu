@@ -1,0 +1,306 @@
+﻿<UserControl x:Class="SRM_by_Longtygu.Views.DriverView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:srmloc="clr-namespace:SRM_by_Longtygu.Services"
+             Background="Transparent" Foreground="#FFFFFF"
+             FontFamily="Segoe UI Variable Display, Segoe UI, Arial">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- Nút bấm bo góc (cùng phong cách trang Sao lưu & Khôi phục) -->
+        <Style x:Key="DrvButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#3E3E3E"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Công tắc gạt bật/tắt (thay cho CheckBox) -->
+        <Style x:Key="DrvToggle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#E5E5E5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Grid Width="42" Height="24" VerticalAlignment="Center">
+                                <Border x:Name="Track" CornerRadius="12" Background="#4A4A4A"/>
+                                <Ellipse x:Name="Knob" Width="18" Height="18" Fill="#FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0">
+                                    <Ellipse.RenderTransform>
+                                        <TranslateTransform x:Name="KnobShift" X="0"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Grid>
+                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#16A34A"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Công tắc chọn chế độ xem (Đang cài / Kho driver) -->
+        <Style x:Key="DrvSegRadio" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="22,9"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="#333333" CornerRadius="8" Padding="{TemplateBinding Padding}" Margin="0,0,8,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#7C3AED"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DrvCard" TargetType="Border">
+            <Setter Property="Background" Value="#282828"/>
+            <Setter Property="BorderBrush" Value="#333333"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="20"/>
+        </Style>
+
+        <Style x:Key="DrvCellText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="10,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="DrvHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#333333"/>
+            <Setter Property="Foreground" Value="#DDDDDD"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="10,9"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style x:Key="DrvCellStyle" TargetType="DataGridCell">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#3B3B6B"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Tiêu đề + công tắc chế độ chuyên nghiệp -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <Border Width="44" Height="44" CornerRadius="22" Background="#7C3AED" Margin="0,0,14,0">
+                    <iconPacks:PackIconMaterial Kind="Chip" Width="22" Height="22" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="{DynamicResource Driver_Title}" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Border Grid.Column="1" Background="#282828" BorderBrush="#333333" BorderThickness="1" CornerRadius="22" Padding="18,9" VerticalAlignment="Center">
+                <CheckBox Style="{StaticResource DrvToggle}" IsChecked="{Binding IsProfessionalMode}" Foreground="#FFFFFF" FontWeight="SemiBold"
+                          Content="{DynamicResource Driver_ProMode}"/>
+            </Border>
+        </Grid>
+
+        <!-- Mô tả chế độ + nhắc quyền Quản trị -->
+        <Border Grid.Row="1" Style="{StaticResource DrvCard}" Padding="18,12" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="{Binding ModeDescription}" Foreground="#BBBBBB" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding AdminHint}" Foreground="#F59E0B" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Thanh công cụ -->
+        <Border Grid.Row="2" Style="{StaticResource DrvCard}" Margin="0,0,0,14">
+            <StackPanel>
+                <!-- Chuyển giữa danh sách driver đang cài và kho driver -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <RadioButton GroupName="DriverViewSwitch" IsChecked="{Binding ShowInstalled, Mode=TwoWay}" Style="{StaticResource DrvSegRadio}"
+                                 Content="{DynamicResource Driver_ViewInstalled}"/>
+                    <RadioButton GroupName="DriverViewSwitch" IsChecked="{Binding ShowLibrary, Mode=TwoWay}" Style="{StaticResource DrvSegRadio}"
+                                 Content="{DynamicResource Driver_ViewLibrary}"/>
+                </StackPanel>
+
+                <!-- Hàng 1: tìm kiếm và các công tắc tùy chọn -->
+                <WrapPanel>
+                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="280" Height="42" Padding="10,0" VerticalContentAlignment="Center" Margin="0,0,20,8"
+                             Background="#2B2B2B" Foreground="#FFFFFF" BorderBrush="#444444" CaretBrush="#FFFFFF" ToolTip="{DynamicResource Driver_SearchTip}"/>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ShowInstalled, Converter={StaticResource BoolToVis}}">
+                        <CheckBox Style="{StaticResource DrvToggle}" IsChecked="{Binding ThirdPartyOnly}" Content="{DynamicResource Driver_ThirdPartyOnly}"
+                                  Foreground="#FFFFFF" VerticalAlignment="Center" Margin="0,0,24,8"/>
+                        <CheckBox Style="{StaticResource DrvToggle}" IsChecked="{Binding ZipPackages}" Content="{DynamicResource Driver_ZipPackages}"
+                                  Foreground="#FFFFFF" VerticalAlignment="Center" Margin="0,0,24,8"/>
+                        <CheckBox Style="{StaticResource DrvToggle}" IsChecked="{Binding KeepLooseFolders}" Content="{DynamicResource Driver_KeepFolders}"
+                                  Foreground="#FFFFFF" VerticalAlignment="Center" Margin="0,0,24,8"
+                                  Visibility="{Binding IsProfessionalMode, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </WrapPanel>
+
+                <!-- Hàng 2: các nút thao tác (đang cài) -->
+                <WrapPanel Visibility="{Binding ShowInstalled, Converter={StaticResource BoolToVis}}">
+                    <Button Command="{Binding RefreshCommand}" IsEnabled="{Binding CanAct}" Style="{StaticResource DrvButtonStyle}" Margin="0,0,10,8"
+                            Content="{DynamicResource Driver_Refresh}"/>
+                    <Button Command="{Binding ExportAllCommand}" IsEnabled="{Binding CanAct}" Style="{StaticResource DrvButtonStyle}" Background="#16A34A" Margin="0,0,10,8"
+                            Content="{DynamicResource Driver_ExportAll}"/>
+                    <Button Command="{Binding ExportSelectedCommand}" IsEnabled="{Binding CanExportSelected}" Style="{StaticResource DrvButtonStyle}" Margin="0,0,10,8"
+                            ToolTip="{DynamicResource Driver_ExportSelectedTip}" Content="{DynamicResource Driver_ExportSelected}"/>
+                    <Button Command="{Binding RemoveInstalledCommand}" IsEnabled="{Binding CanRemoveInstalled}" Style="{StaticResource DrvButtonStyle}" Background="#B91C1C" Margin="0,0,10,8"
+                            Visibility="{Binding IsProfessionalMode, Converter={StaticResource BoolToVis}}" Content="{DynamicResource Driver_RemoveInstalled}"/>
+                    <Button Command="{Binding BrowseFolderCommand}" IsEnabled="{Binding CanAct}" Style="{StaticResource DrvButtonStyle}" Margin="0,0,10,8"
+                            Visibility="{Binding IsProfessionalMode, Converter={StaticResource BoolToVis}}" Content="{DynamicResource Driver_ChooseFolderBtn}"/>
+                    <Button Command="{Binding OpenBackupFolderCommand}" Style="{StaticResource DrvButtonStyle}" Margin="0,0,10,8"
+                            Visibility="{Binding HasLastBackup, Converter={StaticResource BoolToVis}}" Content="{DynamicResource Driver_OpenBackup}"/>
+                </WrapPanel>
+
+                <!-- Hàng 2: các nút thao tác (kho driver) -->
+                <WrapPanel Visibility="{Binding ShowLibrary, Converter={StaticResource BoolToVis}}">
+                    <Button Command="{Binding Library.ImportCommand}" IsEnabled="{Binding Library.CanAct}" Style="{StaticResource DrvButtonStyle}" Background="#16A34A" Margin="0,0,10,8"
+                            Content="{DynamicResource Driver_Import}"/>
+                    <Button Command="{Binding Library.ImportFolderCommand}" IsEnabled="{Binding Library.CanAct}" Style="{StaticResource DrvButtonStyle}" Margin="0,0,10,8"
+                            Visibility="{Binding IsProfessionalMode, Converter={StaticResource BoolToVis}}" Content="{DynamicResource Driver_ImportFolder}"/>
+                    <Button Command="{Binding Library.InstallCommand}" IsEnabled="{Binding Library.CanInstall}" Style="{StaticResource DrvButtonStyle}" Background="#7C3AED" Margin="0,0,10,8"
+                            Content="{DynamicResource Driver_InstallSelected}"/>
+                    <Button Command="{Binding Library.RemoveCommand}" IsEnabled="{Binding Library.CanRemove}" Style="{StaticResource DrvButtonStyle}" Background="#B91C1C" Margin="0,0,10,8"
+                            Content="{DynamicResource Driver_RemoveFromLibrary}"/>
+                    <Button Command="{Binding Library.OpenFolderCommand}" Style="{StaticResource DrvButtonStyle}" Margin="0,0,20,8"
+                            Content="{DynamicResource Driver_OpenLibraryFolder}"/>
+                    <CheckBox Style="{StaticResource DrvToggle}" IsChecked="{Binding Library.SkipRestorePoint}" Content="{DynamicResource Driver_SkipRestore}"
+                              Foreground="#F59E0B" VerticalAlignment="Center" Margin="0,0,0,8"
+                              Visibility="{Binding IsProfessionalMode, Converter={StaticResource BoolToVis}}"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Danh sách -->
+        <Border Grid.Row="3" Style="{StaticResource DrvCard}" Padding="1">
+            <Grid>
+                <!-- Driver đang cài -->
+                <DataGrid x:Name="DriverGrid" Visibility="{Binding ShowInstalled, Converter={StaticResource BoolToVis}}" ItemsSource="{Binding Drivers}" SelectedItem="{Binding SelectedDriver, Mode=TwoWay}"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Extended" SelectionChanged="DriverGrid_SelectionChanged"
+                          HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0"
+                          Background="Transparent" RowBackground="#282828" AlternatingRowBackground="#2E2E2E" Foreground="#FFFFFF"
+                          RowHeight="38" ColumnHeaderStyle="{StaticResource DrvHeaderStyle}" CellStyle="{StaticResource DrvCellStyle}"
+                          ScrollViewer.CanContentScroll="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{Binding [Driver_ColDevice], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding DeviceName}" Width="2.2*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn Header="{Binding [Driver_ColClass], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding DeviceClass}" Width="1*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn Header="{Binding [Driver_ColVendor], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Manufacturer}" Width="1.4*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn Header="{Binding [Driver_ColVersion], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding DriverVersion}" Width="1.2*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn Header="{Binding [Driver_ColDate], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding DriverDateText}" Width="0.9*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn Header="{Binding [Driver_ColSource], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding SourceText}" Width="0.8*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn x:Name="ColInf" Header="{Binding [Driver_ColInf], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding InfName}" Width="0.9*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn x:Name="ColSigned" Header="{Binding [Driver_ColSigned], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding SignedText}" Width="0.6*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn x:Name="ColSigner" Header="{Binding [Driver_ColSigner], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Signer}" Width="1.4*" ElementStyle="{StaticResource DrvCellText}"/>
+                        <DataGridTextColumn x:Name="ColHwid" Header="{Binding [Driver_ColHwid], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding HardwareId}" Width="2*" ElementStyle="{StaticResource DrvCellText}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Kho driver -->
+                <Grid Visibility="{Binding ShowLibrary, Converter={StaticResource BoolToVis}}">
+                    <DataGrid x:Name="PackageGrid" DataContext="{Binding Library}" ItemsSource="{Binding Packages}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Extended" SelectionChanged="PackageGrid_SelectionChanged"
+                              HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0"
+                              Background="Transparent" RowBackground="#282828" AlternatingRowBackground="#2E2E2E" Foreground="#FFFFFF"
+                              RowHeight="38" ColumnHeaderStyle="{StaticResource DrvHeaderStyle}" CellStyle="{StaticResource DrvCellStyle}"
+                              ScrollViewer.CanContentScroll="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{Binding [Driver_ColPkgName], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Name}" Width="2.2*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColClass], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding DeviceClass}" Width="1*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColVendor], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Manufacturer}" Width="1.4*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColVersion], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Version}" Width="1.1*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColDate], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding DriverDate}" Width="1*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColArch], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Architecture}" Width="0.8*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColSigned], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding SignedText}" Width="0.6*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColSize], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding SizeText}" Width="0.9*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Common_DateAdded], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding AddedDateText}" Width="1.3*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Driver_ColInstalled], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding LastInstalledText}" Width="1.3*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn x:Name="ColPkgInf" Header="{Binding [Driver_ColInf], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding InfName}" Width="0.9*" ElementStyle="{StaticResource DrvCellText}"/>
+                            <DataGridTextColumn x:Name="ColPkgSha" Header="{Binding [Driver_ColSha], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Sha256}" Width="2*" ElementStyle="{StaticResource DrvCellText}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Trạng thái -->
+        <StackPanel Grid.Row="4" Margin="2,12,0,0">
+            <TextBlock Text="{Binding SummaryText}" Foreground="#AAAAAA" Visibility="{Binding ShowInstalled, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding SelectedHint}" Foreground="#A78BFA" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding ShowInstalled, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding StatusText}" Foreground="#DDDDDD" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding ShowInstalled, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding Library.SummaryText}" Foreground="#AAAAAA" Visibility="{Binding ShowLibrary, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding Library.SelectedHint}" Foreground="#A78BFA" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding ShowLibrary, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding Library.StatusText}" Foreground="#DDDDDD" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding ShowLibrary, Converter={StaticResource BoolToVis}}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

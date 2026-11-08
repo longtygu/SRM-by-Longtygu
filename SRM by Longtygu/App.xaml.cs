@@ -141,6 +141,7 @@ namespace SRM_by_Longtygu
             services.AddTransient<ISoftwareVersionRepository, SoftwareVersionRepository>();
             services.AddSingleton<IPresetRepository, PresetRepository>();
             services.AddTransient<IResourceFileRepository, ResourceFileRepository>();
+            services.AddTransient<IDriverPackageRepository, DriverPackageRepository>(); // MỚI: kho driver
             services.AddTransient<ISoftwareResourceRepository, SoftwareResourceRepository>(); // MỚI: mapping Software <-> ResourceFile
 
             // Services
@@ -153,6 +154,7 @@ namespace SRM_by_Longtygu
             services.AddSingleton<IDialogService, DialogService>();
             services.AddTransient<IDeploymentService, DeploymentService>();
             services.AddTransient<IUninstallService, UninstallService>();
+            services.AddTransient<IDriverService, DriverService>(); // MỚI: xem + sao lưu driver
             services.AddSingleton<IPluginService, PluginService>();
 
             // MỚI: Trạng thái "đang bận" dùng chung toàn app (khóa chuyển tab khi có tiến trình dài đang chạy)
@@ -184,6 +186,9 @@ namespace SRM_by_Longtygu
             services.AddTransient<PresetMainViewModel>();
             services.AddTransient<ToolsViewModel>();
             services.AddTransient<ResourceFileMainViewModel>();
+            services.AddTransient<DriverViewModel>(); // MỚI: trang "Driver"
+            services.AddTransient<DriverLibraryViewModel>(); // MỚI: kho driver
+            services.AddTransient<ISectionBackupService, SectionBackupService>(); // MỚI: sao lưu/khôi phục theo mục
             services.AddTransient<AboutViewModel>();
             services.AddTransient<Views.AddMultipleSoftwareWindow>();
             services.AddTransient<ViewModels.AddMultipleSoftwareViewModel>();

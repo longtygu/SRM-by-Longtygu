@@ -1,0 +1,524 @@
+﻿<UserControl x:Class="SRM_by_Longtygu.Views.BackupCenterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:srmloc="clr-namespace:SRM_by_Longtygu.Services"
+             Background="Transparent" Foreground="#FFFFFF" FontFamily="Segoe UI Variable Display, Segoe UI, Arial">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="BcButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#3E3E3E"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nút Khôi phục: xanh khi Gộp, đỏ khi Ghi đè -->
+        <Style x:Key="BcRestoreButton" TargetType="Button" BasedOn="{StaticResource BcButton}">
+            <Setter Property="Background" Value="#16A34A"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOverwrite}" Value="True">
+                    <Setter Property="Background" Value="#B91C1C"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="BcSegRadio" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="22,9"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="#333333" CornerRadius="8" Padding="{TemplateBinding Padding}" Margin="0,0,8,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#7C3AED"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nút gạt bật/tắt (thay cho CheckBox) -->
+        <Style x:Key="BcToggle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#E5E5E5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Grid Width="42" Height="24" VerticalAlignment="Center">
+                                <Border x:Name="Track" CornerRadius="12" Background="#4A4A4A"/>
+                                <Ellipse x:Name="Knob" Width="18" Height="18" Fill="#FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0">
+                                    <Ellipse.RenderTransform>
+                                        <TranslateTransform x:Name="KnobShift" X="0"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Grid>
+                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#16A34A"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BcProgress" TargetType="ProgressBar">
+            <Setter Property="Foreground" Value="#16A34A"/>
+            <Setter Property="Background" Value="#3E3E3E"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="4"/>
+                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="4" HorizontalAlignment="Left"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BcLogToggle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#AAAAAA"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,12,0,0"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="{TemplateBinding Background}" Padding="8,4" CornerRadius="4">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconMaterial Kind="Console" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                                <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                                <iconPacks:PackIconMaterial x:Name="ArrowIcon" Kind="ChevronDown" Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter Property="Background" Value="#333333"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ArrowIcon" Property="Kind" Value="ChevronUp"/>
+                                <Setter Property="Foreground" Value="#4ADE80"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BcCard" TargetType="Border">
+            <Setter Property="Background" Value="#282828"/>
+            <Setter Property="BorderBrush" Value="#333333"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="24"/>
+        </Style>
+
+        <!-- Thẻ mục: khi gạt tắt (Selected = False) cả thẻ mờ đi -->
+        <Style x:Key="BcTile" TargetType="Border">
+            <Setter Property="Background" Value="#2F2F2F"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Selected}" Value="False">
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.45" Duration="0:0:0.18"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="BcStepTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#E5E5E5"/>
+            <Setter Property="Margin" Value="0,18,0,8"/>
+        </Style>
+
+        <Style x:Key="BcCellText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="10,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="BcHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#333333"/>
+            <Setter Property="Foreground" Value="#DDDDDD"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style x:Key="BcCellStyle" TargetType="DataGridCell">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#3B3B6B"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,10,24">
+
+            <!-- Tiêu đề -->
+            <TextBlock Text="{DynamicResource Backup2_CenterDesc}" Foreground="#AAAAAA" TextWrapping="Wrap" FontSize="14" Margin="2,0,0,16"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ============ THẺ SAO LƯU ============ -->
+                <Border Grid.Column="0" Style="{StaticResource BcCard}" DataContext="{Binding Backup}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="40" Height="40" CornerRadius="20" Background="#16A34A" Margin="0,0,14,0">
+                                <iconPacks:PackIconMaterial Kind="ArchiveArrowUp" Width="20" Height="20" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Backup2_CardBackup}" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource Backup2_CardBackupDesc}" Foreground="#AAAAAA" FontSize="13" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Text="{DynamicResource Backup2_StepSections}" Style="{StaticResource BcStepTitle}"/>
+                        <ItemsControl ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource BcTile}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <CheckBox Style="{StaticResource BcToggle}" IsChecked="{Binding Selected}" IsEnabled="{Binding Available}" Content="{Binding Name}"
+                                                          Foreground="#FFFFFF" FontWeight="SemiBold" FontSize="14"/>
+                                                <TextBlock Text="{Binding Description}" Foreground="#9A9A9A" TextWrapping="Wrap" FontSize="12" Margin="52,3,0,0"/>
+                                                <TextBlock Text="{Binding InfoText}" Foreground="#A78BFA" FontSize="12" Margin="52,3,0,0"/>
+                                            </StackPanel>
+                                            <CheckBox Style="{StaticResource BcToggle}" Grid.Column="1" IsChecked="{Binding IncludeFiles}" Content="{DynamicResource Backup2_IncludeFiles}"
+                                                      Foreground="#DDDDDD" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                      Visibility="{Binding CanIncludeFiles, Converter={StaticResource BoolToVis}}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{DynamicResource Backup2_StepDestination}" Style="{StaticResource BcStepTitle}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding DestinationPath, UpdateSourceTrigger=PropertyChanged}" Height="42" Padding="10,0" VerticalContentAlignment="Center"
+                                     Background="#2B2B2B" Foreground="#FFFFFF" BorderBrush="#444444" CaretBrush="#FFFFFF"/>
+                            <Button Grid.Column="1" Command="{Binding BrowseCommand}" Style="{StaticResource BcButton}" Margin="10,0,0,0" Content="{DynamicResource Backup2_Browse}"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                            <Button Command="{Binding StartCommand}" Style="{StaticResource BcButton}" Background="#16A34A" Margin="0,0,10,0" MinWidth="170"
+                                    Content="{DynamicResource Backup2_Start}"/>
+                            <Button Command="{Binding CancelCommand}" Style="{StaticResource BcButton}" Content="{DynamicResource Backup2_Cancel}"/>
+                        </StackPanel>
+
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" Height="8" Margin="0,16,0,0" Background="#3A3A3A" Foreground="#16A34A" BorderThickness="0"/>
+                        <TextBlock Text="{Binding StatusText}" Foreground="#DDDDDD" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ THẺ KHÔI PHỤC ============ -->
+                <Border Grid.Column="2" Style="{StaticResource BcCard}" DataContext="{Binding Restore}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="40" Height="40" CornerRadius="20" Background="#7C3AED" Margin="0,0,14,0">
+                                <iconPacks:PackIconMaterial Kind="BackupRestore" Width="20" Height="20" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Backup2_CardRestore}" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource Backup2_CardRestoreDesc}" Foreground="#AAAAAA" FontSize="13" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Text="{DynamicResource Backup2_Step1}" Style="{StaticResource BcStepTitle}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding BackupPath}" IsReadOnly="True" Height="42" Padding="10,0" VerticalContentAlignment="Center"
+                                     Background="#2B2B2B" Foreground="#FFFFFF" BorderBrush="#444444"/>
+                            <Button Grid.Column="1" Command="{Binding BrowseCommand}" Style="{StaticResource BcButton}" Margin="10,0,0,0" Content="{DynamicResource Backup2_BrowseBackup}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding BackupInfo}" Foreground="#A78BFA" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0"/>
+
+                        <TextBlock Text="{DynamicResource Backup2_Step2}" Style="{StaticResource BcStepTitle}"/>
+                        <ItemsControl ItemsSource="{Binding Sections}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource BcTile}">
+                                        <StackPanel>
+                                            <CheckBox Style="{StaticResource BcToggle}" IsChecked="{Binding Selected}" IsEnabled="{Binding Available}" Content="{Binding Name}"
+                                                      Foreground="#FFFFFF" FontWeight="SemiBold" FontSize="14"/>
+                                            <TextBlock Text="{Binding InfoText}" Foreground="#9A9A9A" TextWrapping="Wrap" FontSize="12" Margin="52,3,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{DynamicResource Backup2_Step3}" Style="{StaticResource BcStepTitle}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton GroupName="BcRestoreMode" IsChecked="{Binding IsMerge, Mode=TwoWay}" Style="{StaticResource BcSegRadio}" Content="{DynamicResource Backup2_ModeMergeShort}"/>
+                            <RadioButton GroupName="BcRestoreMode" IsChecked="{Binding IsOverwrite, Mode=TwoWay}" Style="{StaticResource BcSegRadio}" Content="{DynamicResource Backup2_ModeOverwriteShort}"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Backup2_ModeMergeDesc}" Foreground="#BBBBBB" TextWrapping="Wrap" FontSize="13" Margin="0,8,0,0"
+                                   Visibility="{Binding IsMerge, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="{DynamicResource Backup2_ModeOverwriteDesc}" Foreground="#F87171" TextWrapping="Wrap" FontSize="13" Margin="0,8,0,0"
+                                   Visibility="{Binding IsOverwrite, Converter={StaticResource BoolToVis}}"/>
+
+                        <TextBlock Text="{DynamicResource Backup2_Step4}" Style="{StaticResource BcStepTitle}"/>
+                        <WrapPanel>
+                            <Button Command="{Binding PreviewCommand}" Style="{StaticResource BcButton}" Background="#7C3AED" Margin="0,0,10,8" MinWidth="130"
+                                    Content="{DynamicResource Backup2_Preview}"/>
+                            <Button Command="{Binding RestoreCommand}" Style="{StaticResource BcRestoreButton}" Margin="0,0,10,8" MinWidth="150"
+                                    Content="{DynamicResource Backup2_BtnRestoreNow}"/>
+                            <Button Command="{Binding CancelCommand}" Style="{StaticResource BcButton}" Margin="0,0,0,8"
+                                    Visibility="{Binding IsRestoring, Converter={StaticResource BoolToVis}}" Content="{DynamicResource Backup2_Cancel}"/>
+                        </WrapPanel>
+
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" Height="8" Margin="0,6,0,0" Background="#3A3A3A" Foreground="#7C3AED" BorderThickness="0"/>
+                        <TextBlock Text="{Binding StatusText}" Foreground="#DDDDDD" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ============ KẾT QUẢ XEM TRƯỚC / KHÔI PHỤC ============ -->
+            <Border Style="{StaticResource BcCard}" DataContext="{Binding Restore}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Backup2_PreviewTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <DataGrid x:Name="PreviewGrid" ItemsSource="{Binding PreviewRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0" SelectionMode="Single"
+                              Background="#252525" RowBackground="#252525" AlternatingRowBackground="#2B2B2B" Foreground="#FFFFFF" RowHeight="34"
+                              ColumnHeaderStyle="{StaticResource BcHeaderStyle}" CellStyle="{StaticResource BcCellStyle}"
+                              ScrollViewer.CanContentScroll="False" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                              PreviewMouseWheel="Grid_PreviewMouseWheel">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColSection], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding SectionName}" Width="1.1*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColItem], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Item}" Width="1.8*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColInBackup], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding BackupCount}" Width="0.9*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColAdd], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToAdd}" Width="0.8*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColOverwrite], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToOverwrite}" Width="0.9*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColSkip], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToSkip}" Width="0.8*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColDropped], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Dropped}" Width="0.9*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColDelete], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding ToDelete}" Width="0.8*" ElementStyle="{StaticResource BcCellText}"/>
+                            <DataGridTextColumn Header="{Binding [Backup2_ColNote], Source={x:Static srmloc:LocProxy.Instance}}" Binding="{Binding Note}" Width="3*" ElementStyle="{StaticResource BcCellText}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <ItemsControl ItemsSource="{Binding ResultLines}" Margin="0,12,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Foreground="#6CCB5F" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ============ SAO LƯU / KHÔI PHỤC NHANH (KIỂU CŨ) + NHẬT KÝ ============ -->
+            <Border Style="{StaticResource BcCard}" DataContext="{Binding Legacy}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Backup2_LegacyTitle}" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource Backup2_LegacyDesc}" Foreground="#AAAAAA" TextWrapping="Wrap" FontSize="13" Margin="0,4,0,12"/>
+                    <WrapPanel>
+                        <Button Command="{Binding FullBackupCommand}" Style="{StaticResource BcButton}" Background="#D97706" Margin="0,0,10,8"
+                                Content="{DynamicResource Settings_OpFullBackup}"/>
+                        <Button Command="{Binding RestoreCommand}" Style="{StaticResource BcButton}" Background="#7E22CE" Margin="0,0,10,8"
+                                Content="{DynamicResource Settings_OpRestore}"/>
+                    </WrapPanel>
+
+                    <!-- Trạng thái, tiến độ và màn hình log của các thao tác hệ thống (sao lưu/khôi phục nhanh, làm sạch) -->
+                    <Border Background="#222222" Padding="16" CornerRadius="6" Margin="0,8,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <TextBlock Text="{Binding BackupStatus}" Foreground="#6CCB5F" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,70,0"/>
+                                <TextBlock Text="{Binding BackupProgress, StringFormat={}{0:0.0}%}" Foreground="#AAAAAA" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <ProgressBar Style="{StaticResource BcProgress}" Value="{Binding BackupProgress}" Minimum="0" Maximum="100"/>
+
+                            <ToggleButton Content="{DynamicResource Settings_LogHeader}" IsChecked="{Binding IsLogExpanded, Mode=TwoWay}" Style="{StaticResource BcLogToggle}"/>
+
+                            <Border Background="#0C0C0C" CornerRadius="4" BorderBrush="#333333" BorderThickness="1" Height="180" Margin="0,8,0,0"
+                                    Visibility="{Binding IsLogExpanded, Converter={StaticResource BoolToVis}}">
+                                <ListBox x:Name="LogConsole" ItemsSource="{Binding OperationLogs}" Background="Transparent" BorderThickness="0"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" Margin="4">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Foreground="#4ADE80" FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Focusable" Value="False"/>
+                                            <Setter Property="Padding" Value="2,4"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                </ListBox>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- ============ VÙNG NGUY HIỂM: LÀM SẠCH HỆ THỐNG (xác nhận 2 lần) ============ -->
+            <Border Style="{StaticResource BcCard}" BorderBrush="#7F1D1D" DataContext="{Binding Legacy}" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                        <TextBlock Text="{DynamicResource Backup2_DangerTitle}" FontSize="16" FontWeight="SemiBold" Foreground="#F87171"/>
+                        <TextBlock Text="{DynamicResource Backup2_DangerDesc}" Foreground="#AAAAAA" TextWrapping="Wrap" FontSize="13" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Command="{Binding ResetCommand}" Style="{StaticResource BcButton}" Background="#C42B1C" VerticalAlignment="Center"
+                            ToolTip="{DynamicResource Settings_TipReset}">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconMaterial Kind="DeleteForever" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Settings_OpReset}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+            <!-- ============ DỌN DẸP FILE SAO LƯU (xác nhận 2 lần) ============ -->
+            <Border Style="{StaticResource BcCard}" BorderBrush="#92400E" DataContext="{Binding Cleanup}" Margin="0,16,0,0">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="{DynamicResource Backup2_CleanTitle}" FontSize="16" FontWeight="SemiBold" Foreground="#FBBF24"/>
+                            <TextBlock Text="{DynamicResource Backup2_CleanDesc}" Foreground="#AAAAAA" TextWrapping="Wrap" FontSize="13" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Command="{Binding RescanCommand}" Style="{StaticResource BcButton}" Margin="0,0,8,0" Content="{DynamicResource Backup2_CleanRescan}"/>
+                            <Button Command="{Binding OpenFolderCommand}" Style="{StaticResource BcButton}" Content="{DynamicResource Backup2_CleanOpen}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Categories}" Margin="0,14,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource BcTile}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <CheckBox Style="{StaticResource BcToggle}" IsChecked="{Binding Selected}" IsEnabled="{Binding HasFiles}" Content="{Binding Name}"
+                                                      Foreground="#FFFFFF" FontWeight="SemiBold" FontSize="14"/>
+                                            <TextBlock Text="{Binding Description}" Foreground="#9A9A9A" TextWrapping="Wrap" FontSize="12" Margin="52,3,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding SummaryText}" Foreground="#A78BFA" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <CheckBox Style="{StaticResource BcToggle}" IsChecked="{Binding KeepNewest}" Content="{DynamicResource Backup2_CleanKeepNewest}"
+                              Foreground="#FFFFFF" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                    <TextBlock Text="{DynamicResource Backup2_CleanKeepNewestDesc}" Foreground="#9A9A9A" TextWrapping="Wrap" FontSize="12" Margin="52,3,0,0"/>
+
+                    <Button Command="{Binding CleanCommand}" Style="{StaticResource BcButton}" Background="#D97706" HorizontalAlignment="Left" MinWidth="170" Margin="0,16,0,0"
+                            Content="{DynamicResource Backup2_CleanButton}"/>
+                    <TextBlock Text="{Binding StatusText}" Foreground="#DDDDDD" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

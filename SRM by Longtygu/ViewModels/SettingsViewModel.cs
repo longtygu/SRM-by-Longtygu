@@ -66,10 +66,47 @@ namespace SRM_by_Longtygu.ViewModels
         public ICommand FullBackupCommand { get; }
         public ICommand RestoreCommand { get; }
         public ICommand ResetCommand { get; }
+        public ICommand SectionBackupCommand { get; }
+        public ICommand SectionRestoreCommand { get; }
 
-        public SettingsViewModel(ILogService logService, IDatabaseSchemaMigrator schemaMigrator, IBusyService busyService, ILocalizationService localization)
+        // ===== Tab riêng "Sao lưu & Khôi phục" trong Cài đặt =====
+        private bool _isBackupTab;
+        private BackupCenterViewModel _backupCenter;
+
+        public bool IsBackupTab
+        {
+            get => _isBackupTab;
+            set
+            {
+                if (SetProperty(ref _isBackupTab, value))
+                {
+                    OnPropertyChanged(nameof(IsGeneralTab));
+                    OnPropertyChanged(nameof(BackupCenter));
+                }
+            }
+        }
+
+        public bool IsGeneralTab
+        {
+            get => !_isBackupTab;
+            set => IsBackupTab = !value;
+        }
+
+        // Chỉ tạo khi mở tab (tránh quét thư mục dữ liệu mỗi lần vào Cài đặt)
+        public BackupCenterViewModel BackupCenter => !_isBackupTab
+            ? null
+            : (_backupCenter ??= new BackupCenterViewModel(
+                new SectionBackupViewModel(_sectionBackup, _busy, _logService),
+                new RestorePanelViewModel(_sectionBackup, _busy, _logService),
+                this,
+                new BackupCleanupViewModel(_logService)));
+
+        private readonly ISectionBackupService _sectionBackup;
+
+        public SettingsViewModel(ILogService logService, IDatabaseSchemaMigrator schemaMigrator, IBusyService busyService, ILocalizationService localization, ISectionBackupService sectionBackup)
         {
             _logService = logService;
+            _sectionBackup = sectionBackup;
             _schemaMigrator = schemaMigrator; // MỚI
             _busy = busyService;
             _loc = localization;
@@ -84,6 +121,23 @@ namespace SRM_by_Longtygu.ViewModels
             FullBackupCommand = new RelayCommand(async _ => await ExecuteFullBackupAsync(), _ => CanStartOperation());
             RestoreCommand = new RelayCommand(async _ => await ExecuteRestoreAsync(), _ => CanStartOperation());
             ResetCommand = new RelayCommand(async _ => await ExecuteResetAsync(), _ => CanStartOperation());
+            SectionBackupCommand = new RelayCommand(_ => OpenSectionBackup(), _ => CanStartOperation());
+            SectionRestoreCommand = new RelayCommand(_ => OpenSectionRestore(), _ => CanStartOperation());
+        }
+
+        // Sao lưu / khôi phục THEO MỤC (cửa sổ riêng). Các nút sao lưu và khôi phục cũ giữ nguyên.
+        private void OpenSectionBackup()
+        {
+            var viewModel = new SectionBackupViewModel(_sectionBackup, _busy, _logService);
+            var window = new SRM_by_Longtygu.Views.SectionBackupWindow { DataContext = viewModel, Owner = Application.Current.MainWindow };
+            window.ShowDialog();
+        }
+
+        private void OpenSectionRestore()
+        {
+            var viewModel = new SectionRestoreViewModel(_sectionBackup, _busy, _logService);
+            var window = new SRM_by_Longtygu.Views.SectionRestoreWindow { DataContext = viewModel, Owner = Application.Current.MainWindow };
+            window.ShowDialog();
         }
 
         private void ToggleLanguage()
@@ -417,8 +471,13 @@ namespace SRM_by_Longtygu.ViewModels
         // ================= THUẬT TOÁN 4: RESET HỆ THỐNG (LÀM SẠCH) =================
         private async Task ExecuteResetAsync()
         {
-            var confirm = MessageBox.Show(Loc.T("Settings_ResetConfirm"), Loc.T("Settings_ResetTitle"), MessageBoxButton.YesNo, MessageBoxImage.Error);
+            // Xác nhận lần 1 (mặc định chọn "Không" để Enter không vô tình xác nhận)
+            var confirm = MessageBox.Show(Loc.T("Settings_ResetConfirm"), Loc.T("Settings_ResetTitle"), MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.No);
             if (confirm != MessageBoxResult.Yes) return;
+
+            // Xác nhận lần 2: nêu rõ sẽ xóa những gì và không có điểm quay lại
+            var confirm2 = MessageBox.Show(Loc.T("Backup2_ResetConfirm2"), Loc.T("Settings_ResetTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (confirm2 != MessageBoxResult.Yes) return;
 
             IsBackingUp = true;
             BeginBusy(Loc.T("Settings_OpReset"));
@@ -452,6 +511,10 @@ namespace SRM_by_Longtygu.ViewModels
 
                         WriteLog(Loc.T("Settings_ResetCreatingDb"));
                         Database.DatabaseBootstrapper.InitializeDatabase(_logService);
+
+                        // Bảng/cột do migrator thêm (vd. DriverPackages, cột nguồn cập nhật) không nằm trong Bootstrapper:
+                        // chạy migrator ngay để CSDL mới đủ lược đồ, không phải khởi động lại app mới dùng được
+                        _schemaMigrator.EnsureSchemaAsync().GetAwaiter().GetResult();
                     }
 
                     UpdateProgress(50, Loc.T("Settings_ResetDeletingData"));

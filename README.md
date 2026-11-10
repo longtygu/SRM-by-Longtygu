@@ -1,7 +1,8 @@
 # SRM by Longtygu [ VIETNAMESE ]
 
 Bộ công cụ thư viện phần mềm, quản lý triển khai ứng dụng và bộ công cụ / tài nguyên phần mềm tệp tin đính kèm siêu đơn giản, có thể chạy cục bộ trên USB / ổ cứng rời !
-<img width="1452" height="804" alt="image" src="https://github.com/user-attachments/assets/0993500f-4d1e-4b6f-897c-092ebf9df4fb" />
+<img width="1500" height="805" alt="image" src="https://github.com/user-attachments/assets/19ece88f-9ee6-4b0c-8756-32164b3f7a33" />
+
 
 ## Tính năng
 
@@ -47,6 +48,7 @@ Phần mềm được phát hành theo giấy phép MIT. Xem chi tiết tại [L
 # SRM by Longtygu [ ENGLISH ]
 
 A lightweight software library, deployment manager, and toolkit for managing software resources and file attachments. Designed to run locally from a USB drive or external hard drive, with a simple and portable workflow!
+<img width="1501" height="798" alt="image" src="https://github.com/user-attachments/assets/c77d43b8-e60a-40fb-ad75-bb20665796b9" />
 
 
 ## Features

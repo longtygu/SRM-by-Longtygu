@@ -1,4 +1,5 @@
-# SRM by Longtygu [ VIETNAMESE ]
+# SRM by Longtygu hiện không còn được phát triển, vui lòng chờ phiên bản JustPackageUsb với độ ổn đinh cao và tính năng mới hơn
+
 
 Bộ công cụ thư viện phần mềm, quản lý triển khai ứng dụng và bộ công cụ / tài nguyên phần mềm tệp tin đính kèm siêu đơn giản, có thể chạy cục bộ trên USB / ổ cứng rời !
 <img width="1500" height="805" alt="image" src="https://github.com/user-attachments/assets/19ece88f-9ee6-4b0c-8756-32164b3f7a33" />
